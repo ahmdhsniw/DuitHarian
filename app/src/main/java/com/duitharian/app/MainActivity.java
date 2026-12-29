@@ -51,8 +51,6 @@ public class MainActivity extends Activity {
         db = new DbHelper(this);
         contentArea = findViewById(R.id.contentArea);
 
-        findViewById(R.id.btnShare).setOnClickListener(v -> shareCsv());
-        findViewById(R.id.btnExport).setOnClickListener(v -> exportCsv());
         findViewById(R.id.navSummary).setOnClickListener(v -> { activeTab = 0; renderTab(); });
         findViewById(R.id.navHistory).setOnClickListener(v -> { activeTab = 1; renderTab(); });
         findViewById(R.id.navChart).setOnClickListener(v -> { activeTab = 2; renderTab(); });
@@ -86,11 +84,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ===== TAB 0: RINGKASAN + TABEL EXCEL 1 BULAN =====
     private void renderSummary() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(16, 8, 16, 16);
+        root.setPadding(16, 8, 16, 12);
 
+        // Navigator bulan
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -136,9 +136,10 @@ public class MainActivity extends Activity {
         if (cTot.moveToFirst()) totalBalance = cTot.getLong(0);
         cTot.close();
 
+        // 3 kartu ringkas
         LinearLayout cards = new LinearLayout(this);
         cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(0, 12, 0, 0);
+        cards.setPadding(0, 10, 0, 6);
         cards.addView(card("Pengeluaran", "Rp " + nf.format(spend), "#B3261E"));
         cards.addView(card("Pemasukan", "Rp " + nf.format(income), "#2E7D32"));
         cards.addView(card("Sisa", "Rp " + nf.format(totalBalance), "#1C1B1F"));
@@ -154,12 +155,13 @@ public class MainActivity extends Activity {
         long safe = totalBalance > 0 ? totalBalance / daysLeft : 0;
 
         TextView tvSafe = new TextView(this);
-        tvSafe.setText("Jatah aman hari ini: Rp " + nf.format(safe) + " · " + daysLeft + " hari lagi");
-        tvSafe.setTextSize(13f);
+        tvSafe.setText("Jatah aman: Rp " + nf.format(safe) + " · " + daysLeft + " hari lagi");
+        tvSafe.setTextSize(12f);
         tvSafe.setTextColor(Color.parseColor("#79747E"));
-        tvSafe.setPadding(0, 12, 0, 12);
+        tvSafe.setPadding(0, 0, 0, 8);
         root.addView(tvSafe);
 
+        // Tombol tambah
         Button btnAdd = new Button(this);
         btnAdd.setText("+ Catat Transaksi");
         btnAdd.setAllCaps(false);
@@ -168,13 +170,117 @@ public class MainActivity extends Activity {
         btnAdd.setOnClickListener(v -> showAddDialog());
         root.addView(btnAdd);
 
+        // ===== TABEL EXCEL: header kolom =====
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setBackgroundColor(Color.parseColor("#EADDFF"));
+        header.setPadding(6, 8, 6, 8);
+        header.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+
+        header.addView(colCell("Tgl", 0.9f, true));
+        header.addView(colCell("Ket", 1.6f, true));
+        header.addView(colCell("Kat", 1.2f, true));
+        header.addView(colCell("Dompet", 1.2f, true));
+        header.addView(colCell("Nominal", 1.6f, true, Gravity.END));
+        root.addView(header);
+
+        // ===== TABEL EXCEL: isi (scrollable, 1 bulan penuh) =====
+        ScrollView sv = new ScrollView(this);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        LinearLayout table = new LinearLayout(this);
+        table.setOrientation(LinearLayout.VERTICAL);
+
+        Cursor c = r.rawQuery(
+            "SELECT t.created_at, t.note, t.category, w.name, t.amount, t.is_expense " +
+            "FROM transactions t LEFT JOIN wallets w ON w.id = t.wallet_id " +
+            "WHERE t.created_at BETWEEN ? AND ? ORDER BY t.created_at DESC",
+            new String[]{String.valueOf(ms), String.valueOf(me)});
+
+        SimpleDateFormat dayFmt = new SimpleDateFormat("dd/MM", Locale.US);
+
+        if (c.getCount() == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("Belum ada transaksi bulan ini");
+            empty.setTextSize(13f);
+            empty.setTextColor(Color.parseColor("#79747E"));
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, 30, 0, 30);
+            table.addView(empty);
+        } else {
+            int rowIdx = 0;
+            while (c.moveToNext()) {
+                long ts = c.getLong(0);
+                String note = c.getString(1);
+                String kat = c.getString(2);
+                String wal = c.getString(3); if (wal == null) wal = "-";
+                long amt = c.getLong(4);
+                boolean exp = c.getInt(5) == 1;
+
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(6, 9, 6, 9);
+                row.setBackgroundColor(Color.parseColor(rowIdx % 2 == 0 ? "#FFFFFF" : "#F7F2FA"));
+
+                row.addView(colCell(dayFmt.format(new Date(ts)), 0.9f, false));
+                row.addView(colCell(note, 1.6f, false));
+                row.addView(colCell(kat, 1.2f, false));
+                row.addView(colCell(wal, 1.2f, false));
+                row.addView(colCell((exp ? "-" : "+") + nf.format(amt), 1.6f, false,
+                    Gravity.END, exp ? "#B3261E" : "#2E7D32"));
+
+                table.addView(row);
+
+                // garis pemisah
+                android.view.View divider = new android.view.View(this);
+                divider.setLayoutParams(new LinearLayout.LayoutParams(-1, 1));
+                divider.setBackgroundColor(Color.parseColor("#E7E0EC"));
+                table.addView(divider);
+                rowIdx++;
+            }
+        }
+        c.close();
+
+        sv.addView(table);
+        root.addView(sv);
+
         contentArea.addView(root);
+    }
+
+    // sel tabel dengan bobot proporsional
+    private TextView colCell(String text, float weight, boolean header) {
+        return colCell(text, weight, header, Gravity.START, null);
+    }
+
+    private TextView colCell(String text, float weight, boolean header, int gravity) {
+        return colCell(text, weight, header, gravity, null);
+    }
+
+    private TextView colCell(String text, float weight, boolean header, int gravity, String colorHex) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(header ? 11f : 12f);
+        tv.setSingleLine(false);
+        tv.setPadding(4, 0, 4, 0);
+        tv.setGravity(gravity);
+        if (header) {
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(Color.parseColor("#1C1B1F"));
+        } else if (colorHex != null) {
+            tv.setTypeface(null, Typeface.BOLD);
+            tv.setTextColor(Color.parseColor(colorHex));
+        } else {
+            tv.setTextColor(Color.parseColor("#1C1B1F"));
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, weight);
+        tv.setLayoutParams(lp);
+        return tv;
     }
 
     private LinearLayout card(String label, String value, String color) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(12, 12, 12, 12);
+        card.setPadding(10, 10, 10, 10);
         card.setBackgroundColor(Color.parseColor("#FFFFFF"));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
         lp.setMargins(2, 0, 2, 0);
@@ -185,77 +291,85 @@ public class MainActivity extends Activity {
         card.addView(tvL);
 
         TextView tvV = new TextView(this);
-        tvV.setText(value); tvV.setTextSize(14f); tvV.setTypeface(null, Typeface.BOLD);
+        tvV.setText(value); tvV.setTextSize(13f); tvV.setTypeface(null, Typeface.BOLD);
         tvV.setTextColor(Color.parseColor(color));
         card.addView(tvV);
         return card;
     }
 
+    // ===== TAB 1: RIWAYAT SEMUA (tabel juga) =====
     private void renderHistory() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(16, 8, 16, 16);
+        root.setPadding(16, 8, 16, 12);
 
         TextView h = new TextView(this);
-        h.setText("Riwayat Transaksi");
+        h.setText("Semua Riwayat");
         h.setTextSize(16f); h.setTypeface(null, Typeface.BOLD);
         h.setTextColor(Color.parseColor("#1C1B1F"));
-        h.setPadding(0, 0, 0, 12);
+        h.setPadding(0, 0, 0, 8);
         root.addView(h);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setBackgroundColor(Color.parseColor("#EADDFF"));
+        header.setPadding(6, 8, 6, 8);
+        header.addView(colCell("Tgl", 0.9f, true));
+        header.addView(colCell("Ket", 1.6f, true));
+        header.addView(colCell("Kat", 1.2f, true));
+        header.addView(colCell("Dompet", 1.2f, true));
+        header.addView(colCell("Nominal", 1.6f, true, Gravity.END));
+        root.addView(header);
+
         ScrollView sv = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout table = new LinearLayout(this);
+        table.setOrientation(LinearLayout.VERTICAL);
 
         SQLiteDatabase r = db.getReadableDatabase();
         Cursor c = r.rawQuery(
-            "SELECT t.amount, t.note, t.is_expense, t.category, t.created_at, w.name " +
+            "SELECT t.created_at, t.note, t.category, w.name, t.amount, t.is_expense " +
             "FROM transactions t LEFT JOIN wallets w ON w.id = t.wallet_id " +
-            "ORDER BY t.created_at DESC LIMIT 100", null);
+            "ORDER BY t.created_at DESC LIMIT 500", null);
 
-        SimpleDateFormat fmt = new SimpleDateFormat("dd MMM HH:mm", new Locale("id", "ID"));
+        SimpleDateFormat dayFmt = new SimpleDateFormat("dd/MM", Locale.US);
+        int rowIdx = 0;
         while (c.moveToNext()) {
-            long amt = c.getLong(0);
+            long ts = c.getLong(0);
             String note = c.getString(1);
-            boolean exp = c.getInt(2) == 1;
-            String kat = c.getString(3);
-            long ts = c.getLong(4);
-            String wal = c.getString(5); if (wal == null) wal = "-";
+            String kat = c.getString(2);
+            String wal = c.getString(3); if (wal == null) wal = "-";
+            long amt = c.getLong(4);
+            boolean exp = c.getInt(5) == 1;
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(0, 10, 0, 10);
+            row.setPadding(6, 9, 6, 9);
+            row.setBackgroundColor(Color.parseColor(rowIdx % 2 == 0 ? "#FFFFFF" : "#F7F2FA"));
 
-            LinearLayout left = new LinearLayout(this);
-            left.setOrientation(LinearLayout.VERTICAL);
-            left.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(colCell(dayFmt.format(new Date(ts)), 0.9f, false));
+            row.addView(colCell(note, 1.6f, false));
+            row.addView(colCell(kat, 1.2f, false));
+            row.addView(colCell(wal, 1.2f, false));
+            row.addView(colCell((exp ? "-" : "+") + nf.format(amt), 1.6f, false,
+                Gravity.END, exp ? "#B3261E" : "#2E7D32"));
 
-            TextView tvNote = new TextView(this);
-            tvNote.setText(note + " · " + kat + " · " + wal);
-            tvNote.setTextSize(13f); tvNote.setTextColor(Color.parseColor("#1C1B1F"));
-            left.addView(tvNote);
+            table.addView(row);
 
-            TextView tvTime = new TextView(this);
-            tvTime.setText(fmt.format(new Date(ts)));
-            tvTime.setTextSize(11f); tvTime.setTextColor(Color.parseColor("#79747E"));
-            left.addView(tvTime);
-
-            row.addView(left);
-
-            TextView tvAmt = new TextView(this);
-            tvAmt.setText((exp ? "-" : "+") + "Rp " + nf.format(amt));
-            tvAmt.setTextSize(14f);
-            tvAmt.setTextColor(exp ? Color.parseColor("#B3261E") : Color.parseColor("#2E7D32"));
-            row.addView(tvAmt);
-            list.addView(row);
+            android.view.View divider = new android.view.View(this);
+            divider.setLayoutParams(new LinearLayout.LayoutParams(-1, 1));
+            divider.setBackgroundColor(Color.parseColor("#E7E0EC"));
+            table.addView(divider);
+            rowIdx++;
         }
         c.close();
 
-        sv.addView(list);
+        sv.addView(table);
         root.addView(sv);
         contentArea.addView(root);
     }
 
+    // ===== TAB 2: GRAFIK =====
     private void renderChart() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -303,6 +417,7 @@ public class MainActivity extends Activity {
         contentArea.addView(root);
     }
 
+    // ===== TAB 3: DOMPET + SHARE/EXPORT =====
     private void renderWallets() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -370,9 +485,48 @@ public class MainActivity extends Activity {
         btnTransfer.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         root.addView(btnTransfer);
 
+        TextView hData = new TextView(this);
+        hData.setText("Data");
+        hData.setTextSize(14f);
+        hData.setTypeface(null, Typeface.BOLD);
+        hData.setTextColor(Color.parseColor("#1C1B1F"));
+        hData.setPadding(0, 20, 0, 8);
+        root.addView(hData);
+
+        LinearLayout dataRow = new LinearLayout(this);
+        dataRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        Button btnShare = new Button(this);
+        btnShare.setText("Bagikan CSV");
+        btnShare.setAllCaps(false);
+        btnShare.setTextColor(Color.parseColor("#1C1B1F"));
+        btnShare.setBackgroundColor(Color.parseColor("#EADDFF"));
+        btnShare.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_share, 0, 0, 0);
+        btnShare.setCompoundDrawablePadding(8);
+        btnShare.setOnClickListener(v -> shareCsv());
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp1.setMargins(0, 0, 4, 0);
+        btnShare.setLayoutParams(lp1);
+        dataRow.addView(btnShare);
+
+        Button btnExport = new Button(this);
+        btnExport.setText("Export CSV");
+        btnExport.setAllCaps(false);
+        btnExport.setTextColor(Color.parseColor("#1C1B1F"));
+        btnExport.setBackgroundColor(Color.parseColor("#EADDFF"));
+        btnExport.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_export, 0, 0, 0);
+        btnExport.setCompoundDrawablePadding(8);
+        btnExport.setOnClickListener(v -> exportCsv());
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp2.setMargins(4, 0, 0, 0);
+        btnExport.setLayoutParams(lp2);
+        dataRow.addView(btnExport);
+
+        root.addView(dataRow);
         contentArea.addView(root);
     }
 
+    // ===== DIALOG =====
     private void showAddDialog() {
         SQLiteDatabase r = db.getReadableDatabase();
         List<String> walletNames = new ArrayList<>();
@@ -524,6 +678,7 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    // ===== CSV + SHARE =====
     private void exportCsv() {
         try {
             exportCsvFile();
