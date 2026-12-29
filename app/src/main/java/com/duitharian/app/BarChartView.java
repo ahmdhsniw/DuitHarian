@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -28,7 +29,7 @@ public class BarChartView extends View {
         inPaint.setColor(Color.parseColor("#2E7D32"));
         labelPaint.setColor(Color.parseColor("#1C1B1F"));
         labelPaint.setTextSize(32f);
-        labelPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        labelPaint.setTypeface(Typeface.DEFAULT_BOLD);
         labelPaint.setTextAlign(Paint.Align.CENTER);
         gridPaint.setColor(Color.parseColor("#E7E0EC"));
         gridPaint.setStrokeWidth(2f);
@@ -63,7 +64,6 @@ public class BarChartView extends View {
         float chartH = h - labelH - topPad;
         float chartBottom = topPad + chartH;
 
-        // 3 garis horizontal + angka batas atas/tengah/bawah biar tengah nggak kosong
         for (int g = 0; g <= 2; g++) {
             float y = topPad + chartH * (g / 2f);
             canvas.drawLine(0, y, w, y, gridPaint);
