@@ -3,8 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/bg">
+    android:background="@color/bg"
+    android:fitsSystemWindows="true">
 
+    <!-- Top bar: cuma logo + nama app -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,23 +28,6 @@
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/on_surface" />
-
-        <ImageButton
-            android:id="@+id/btnShare"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@color/primary_container"
-            android:src="@drawable/ic_share"
-            android:contentDescription="Share" />
-
-        <ImageButton
-            android:id="@+id/btnExport"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
-            android:background="@color/primary_container"
-            android:src="@drawable/ic_export"
-            android:contentDescription="Export" />
     </LinearLayout>
 
     <FrameLayout
