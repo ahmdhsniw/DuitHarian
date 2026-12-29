@@ -6,19 +6,16 @@
     android:background="@color/bg"
     android:fitsSystemWindows="true">
 
-    <!-- Top bar: cuma logo + nama app -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:padding="16dp">
-
         <ImageView
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:src="@drawable/ic_app" />
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -38,41 +35,50 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="72dp"
         android:orientation="horizontal"
         android:background="@color/surface"
+        android:elevation="8dp"
         android:weightSum="4">
 
         <LinearLayout android:id="@+id/navSummary"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_calendar" />
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_calendar" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Ringkasan" android:textSize="10sp" android:textColor="@color/muted" />
+                android:layout_marginTop="2dp"
+                android:text="Ringkasan" android:textSize="12sp"
+                android:textStyle="bold" android:textColor="@color/on_surface" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navHistory"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_list" />
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_list" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Riwayat" android:textSize="10sp" android:textColor="@color/muted" />
+                android:layout_marginTop="2dp"
+                android:text="Riwayat" android:textSize="12sp"
+                android:textStyle="bold" android:textColor="@color/on_surface" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navChart"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_chart" />
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_chart" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Grafik" android:textSize="10sp" android:textColor="@color/muted" />
+                android:layout_marginTop="2dp"
+                android:text="Grafik" android:textSize="12sp"
+                android:textStyle="bold" android:textColor="@color/on_surface" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/navWallet"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center" android:clickable="true" android:focusable="true">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_wallet" />
+            <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_wallet" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Dompet" android:textSize="10sp" android:textColor="@color/muted" />
+                android:layout_marginTop="2dp"
+                android:text="Dompet" android:textSize="12sp"
+                android:textStyle="bold" android:textColor="@color/on_surface" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
